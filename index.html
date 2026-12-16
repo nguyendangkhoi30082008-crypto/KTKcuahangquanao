@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KTK – Bảng Chi Phí &amp; Doanh Thu Dự Kiến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F5',
+            linen: '#F2EDE4',
+            forest: '#2F4F3E',
+            moss: '#466D57',
+            earth: '#8C6239',
+            sand: '#D9CBB8',
+            ink: '#1F2937'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #FAF8F5; color: #1F2937; }
+    .table-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .table-scroll::-webkit-scrollbar-track { background: #F2EDE4; border-radius: 9999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #C2B29B; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .highlight-row { background-color: #FEF3C7 !important; transition: background-color 0.3s ease; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-sand/60 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-forest text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="leaf" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-forest truncate">KTK – Tài Chính Dự Án</h1>
+            <p class="text-xs text-gray-500 truncate">Thời trang sợi tự nhiên &amp; thử mặc tại nhà</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="openQrModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-forest hover:bg-moss text-white text-xs sm:text-sm font-medium transition shadow-sm">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span>Mã QR Điện Thoại</span>
+          </button>
+          <button id="printBtn" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-linen hover:bg-sand/50 text-ink text-sm font-medium transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>In / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Nav Tabs -->
+      <nav aria-label="Điều hướng bảng" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 pt-1 text-xs sm:text-sm">
+        <a href="#tong-quan" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-forest text-white font-medium transition">Tổng quan</a>
+        <a href="#gia-dinh" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Giả định</a>
+        <a href="#bang-1" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 1: Thành lập</a>
+        <a href="#bang-2" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 2: TSCĐ</a>
+        <a href="#bang-3" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 3: CCDC</a>
+        <a href="#bang-4" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 4: Phân bổ</a>
+        <a href="#bang-5" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 5: Nhân sự</a>
+        <a href="#bang-6" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 6: Biến phí</a>
+        <a href="#bang-7" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 7: Sản phẩm &amp; Giá</a>
+        <a href="#bang-8" class="nav-pill shrink-0 px-3 py-1.5 rounded-lg bg-linen hover:bg-sand/60 text-ink font-medium transition">Bảng 8: Doanh thu</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- Search & Filter Bar -->
+    <section class="bg-white rounded-2xl border border-sand/60 p-4 shadow-sm no-print">
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="Tìm nhanh hạng mục, vị trí, sản phẩm (vd: máy may, sợi tre, Trúc Mát...)" class="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border border-sand bg-cream/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest transition">
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700" title="Xóa tìm kiếm">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="searchStatus" class="text-xs text-gray-500 shrink-0 px-1">
+          Hiển thị toàn bộ 8 bảng số liệu
+        </div>
+      </div>
+    </section>
+
+    <!-- Tổng quan KPI & Charts -->
+    <section id="tong-quan" class="space-y-5 scroll-mt-32">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-earth">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Tổng hợp dự toán
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold text-forest mt-0.5">CÁC BẢNG CHI PHÍ &amp; DOANH THU DỰ KIẾN</h2>
+          <p class="text-sm text-gray-600">Dự án thời trang sợi tự nhiên “KTK” – có dịch vụ thử mặc tại nhà</p>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-sand/60 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-gray-500 text-xs font-medium mb-2">
+            <span>Tổng vốn đầu tư ban đầu (B1–B4)</span>
+            <span class="p-1.5 rounded-lg bg-forest/10 text-forest"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-forest">675.900.000 đ</div>
+          <p class="text-xs text-gray-500 mt-1.5">+ 36.000.000 đ tiền cọc mặt bằng (ký quỹ)</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-sand/60 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-gray-500 text-xs font-medium mb-2">
+            <span>Định phí &amp; phân bổ / tháng</span>
+            <span class="p-1.5 rounded-lg bg-earth/10 text-earth"><i data-lucide="calendar-clock" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-earth">120.245.278 đ</div>
+          <p class="text-xs text-gray-500 mt-1.5">Nhân sự 83,98tr + KH/PB 36,27tr</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-sand/60 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-gray-500 text-xs font-medium mb-2">
+            <span>Biến phí dự kiến tháng đầu (B6)</span>
+            <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-amber-700">117.606.000 đ</div>
+          <p class="text-xs text-gray-500 mt-1.5">Sản lượng 550 SP &amp; 240 lượt thử mặc</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-sand/60 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-gray-500 text-xs font-medium mb-2">
+            <span>Doanh thu tháng đầu (gồm VAT)</span>
+            <span class="p-1.5 rounded-lg bg-emerald-100 text-emerald-700"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-xl sm:text-2xl font-bold text-emerald-700">203.194.000 đ</div>
+          <p class="text-xs text-gray-500 mt-1.5">Chưa VAT: 184.721.818 đ (646 lượt/SP)</p>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-sand/60 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-sm font-semibold text-forest mb-3">Cơ cấu vốn đầu tư ban đầu (675,9 triệu VNĐ)</h3>
+          <div class="relative h-64 sm:h-72">
+            <canvas id="capexChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-sand/60 p-4 sm:p-5 shadow-sm">
+          <h3 class="text-sm font-semibold text-forest mb-3">Doanh thu tháng đầu theo sản phẩm / dịch vụ (VNĐ)</h3>
+          <div class="relative h-64 sm:h-72">
+            <canvas id="revenueChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Các giả định chung -->
+    <section id="gia-dinh" class="bg-white rounded-2xl border border-sand/60 p-5 sm:p-6 shadow-sm scroll-mt-32">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-8 h-8 rounded-lg bg-forest/10 text-forest flex items-center justify-center">
+          <i data-lucide="info" class="w-4 h-4"></i>
+        </div>
+        <h2 class="text-lg font-bold text-forest">Các giả định chung</h2>
+      </div>
+      <ul class="space-y-2.5 text-sm text-gray-700 leading-relaxed list-disc pl-5">
+        <li>Thương hiệu là “KTK”. Chất liệu: sợi tre, cotton hữu cơ, lanh (flax), lanh pha Tencel.</li>
+        <li>Mô hình: thiết kế – cắt may tại xưởng nhỏ (~120 m² gồm xưởng, kho, showroom); bán qua website, sàn TMĐT và showroom; có dịch vụ thử mặc tại nhà.</li>
+        <li>Giá bán niêm yết đã gồm VAT 10%; công thức giá: <strong>Giá bán = Giá thành + Lợi nhuận định hướng + VAT</strong> (giống file gốc).</li>
+        <li>TSCĐ là tài sản hữu hình dùng trên 1 năm, nguyên giá từ 30 triệu đồng (Thông tư 45/2013/TT-BTC; hiện có dự thảo đề xuất thay đổi). Tài sản dưới 30 triệu là công cụ dụng cụ (CCDC).</li>
+        <li>Nhân sự 8 người (3 thành viên sáng lập CEO/COO/CFO chưa tính lương, giống file gốc). Chi phí bảo hiểm bắt buộc doanh nghiệp đóng 21,5% và kinh phí công đoàn 2%.</li>
+        <li>Toàn bộ đơn giá là số ước tính để lập kế hoạch; cần thay bằng báo giá thực tế của nhà cung cấp trước khi nộp.</li>
+      </ul>
+    </section>
+
+    <!-- Bảng 1 -->
+    <section id="bang-1" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 1. Tập hợp chi phí thành lập ban đầu</h2>
+        <span class="px-3 py-1 rounded-full bg-forest text-white text-xs font-semibold">Tổng: 37.000.000 đ</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-14 text-center">STT</th>
+              <th class="py-3 px-4 font-semibold min-w-[180px]">Nội dung</th>
+              <th class="py-3 px-4 font-semibold min-w-[260px]">Thuế, lệ phí / Diễn giải</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Số tiền (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40">
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">1</td>
+              <td class="py-3 px-4 font-medium">Thành lập doanh nghiệp</td>
+              <td class="py-3 px-4 text-gray-600">Đăng ký kinh doanh, khắc dấu, chữ ký số, hóa đơn điện tử</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">5.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">2</td>
+              <td class="py-3 px-4 font-medium">Đăng ký nhãn hiệu</td>
+              <td class="py-3 px-4 text-gray-600">Đăng ký logo/nhãn hiệu “KTK” tại Cục Sở hữu trí tuệ</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">3.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">3</td>
+              <td class="py-3 px-4 font-medium">Kiểm nghiệm &amp; công bố tiêu chuẩn sản phẩm</td>
+              <td class="py-3 px-4 text-gray-600">Kiểm nghiệm vải (thành phần sợi, độ bền màu, pH, formaldehyde), công bố tiêu chuẩn cơ sở</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">12.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">4</td>
+              <td class="py-3 px-4 font-medium">Mã số mã vạch &amp; tem truy xuất</td>
+              <td class="py-3 px-4 text-gray-600">Đăng ký mã GS1, in tem QR truy xuất nguồn gốc vải</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">4.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">5</td>
+              <td class="py-3 px-4 font-medium">Thông báo website TMĐT &amp; tư vấn pháp lý</td>
+              <td class="py-3 px-4 text-gray-600">Thông báo website với Bộ Công Thương, rà soát ghi nhãn hàng hóa, chính sách đổi trả</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">3.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">6</td>
+              <td class="py-3 px-4 font-medium">PCCC xưởng – kho</td>
+              <td class="py-3 px-4 text-gray-600">Khảo sát, lập phương án và hồ sơ PCCC cho kho vải/thành phẩm</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">10.000.000</td>
+            </tr>
+          </tbody>
+          <tfoot class="bg-linen/80 font-bold text-forest border-t border-sand">
+            <tr>
+              <td colspan="3" class="py-3 px-4 text-center">TỔNG</td>
+              <td class="py-3 px-4 text-right tabular-nums">37.000.000</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: chi phí thành lập được ghi nhận 1 lần vào chi phí kỳ đầu (giống cách làm trong file gốc).
+      </div>
+    </section>
+
+    <!-- Bảng 2 -->
+    <section id="bang-2" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 2. Tập hợp chi phí tài sản cố định (TSCĐ) ban đầu</h2>
+        <span class="px-3 py-1 rounded-full bg-forest text-white text-xs font-semibold">Tổng cộng: 187.000.000 đ</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-14 text-center">TT</th>
+              <th class="py-3 px-4 font-semibold min-w-[240px]">Hạng mục</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">Đơn vị</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">SL</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Đơn giá (VNĐ)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Thành tiền (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40">
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">A</td>
+              <td colspan="4" class="py-2.5 px-4">Thiết bị hoàn thiện sản phẩm</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">32.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">1</td>
+              <td class="py-3 px-4">Bàn là hơi công nghiệp trọn bộ (nồi hơi + bàn hút)</td>
+              <td class="py-3 px-4 text-center">Bộ</td>
+              <td class="py-3 px-4 text-center tabular-nums">1</td>
+              <td class="py-3 px-4 text-right tabular-nums">32.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">32.000.000</td>
+            </tr>
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">B</td>
+              <td colspan="4" class="py-2.5 px-4">Thiết bị xử lý &amp; khử khuẩn đồ thử mặc</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">120.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">1</td>
+              <td class="py-3 px-4">Máy giặt công nghiệp 20 kg</td>
+              <td class="py-3 px-4 text-center">Cái</td>
+              <td class="py-3 px-4 text-center tabular-nums">1</td>
+              <td class="py-3 px-4 text-right tabular-nums">48.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">48.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">2</td>
+              <td class="py-3 px-4">Máy sấy công nghiệp 20 kg (chế độ nhiệt thấp)</td>
+              <td class="py-3 px-4 text-center">Cái</td>
+              <td class="py-3 px-4 text-center tabular-nums">1</td>
+              <td class="py-3 px-4 text-right tabular-nums">42.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">42.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">3</td>
+              <td class="py-3 px-4">Tủ khử khuẩn UV – ozone công nghiệp</td>
+              <td class="py-3 px-4 text-center">Cái</td>
+              <td class="py-3 px-4 text-center tabular-nums">1</td>
+              <td class="py-3 px-4 text-right tabular-nums">30.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">30.000.000</td>
+            </tr>
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">C</td>
+              <td colspan="4" class="py-2.5 px-4">Phương tiện giao nhận</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">35.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">1</td>
+              <td class="py-3 px-4">Xe máy giao hàng – giao đồ thử mặc</td>
+              <td class="py-3 px-4 text-center">Chiếc</td>
+              <td class="py-3 px-4 text-center tabular-nums">1</td>
+              <td class="py-3 px-4 text-right tabular-nums">35.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">35.000.000</td>
+            </tr>
+          </tbody>
+          <tfoot class="bg-linen/80 font-bold text-forest border-t border-sand">
+            <tr>
+              <td colspan="5" class="py-3 px-4 text-center">TỔNG CỘNG</td>
+              <td class="py-3 px-4 text-right tabular-nums">187.000.000</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: khấu hao đường thẳng 5 năm (20%/năm) = 37.400.000 đ/năm ≈ 3.116.667 đ/tháng.
+      </div>
+    </section>
+
+    <!-- Bảng 3 -->
+    <section id="bang-3" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 3. Tập hợp chi phí công cụ dụng cụ (CCDC)</h2>
+        <span class="px-3 py-1 rounded-full bg-forest text-white text-xs font-semibold">Tổng cộng: 190.900.000 đ</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-14 text-center">TT</th>
+              <th class="py-3 px-4 font-semibold min-w-[240px]">Hạng mục</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">Đơn vị</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">SL</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Đơn giá (VNĐ)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Thành tiền (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40">
+            <!-- A -->
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">A</td>
+              <td colspan="4" class="py-2.5 px-4">Khu vực cắt – may</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">80.400.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4">Máy may 1 kim điện tử</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">4</td><td class="py-3 px-4 text-right tabular-nums">9.500.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">38.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4">Máy vắt sổ 5 chỉ</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">2</td><td class="py-3 px-4 text-right tabular-nums">8.500.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">17.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4">Máy cắt vải cầm tay</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">2</td><td class="py-3 px-4 text-right tabular-nums">3.500.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">7.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">4</td><td class="py-3 px-4">Bàn cắt vải (3 m x 1,5 m)</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">2</td><td class="py-3 px-4 text-right tabular-nums">3.500.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">7.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">5</td><td class="py-3 px-4">Bộ dụng cụ cắt may (kéo, thước, rập giấy, kim chỉ…)</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">4</td><td class="py-3 px-4 text-right tabular-nums">1.500.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">6.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">6</td><td class="py-3 px-4">Ma-nơ-canh may mẫu</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">3</td><td class="py-3 px-4 text-right tabular-nums">1.800.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">5.400.000</td></tr>
+
+            <!-- B -->
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">B</td>
+              <td colspan="4" class="py-2.5 px-4">Kho &amp; showroom</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">43.500.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4">Giá treo đồ &amp; kệ kho</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">1</td><td class="py-3 px-4 text-right tabular-nums">20.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">20.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4">Máy hút ẩm công nghiệp (chống mốc vải tự nhiên)</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">2</td><td class="py-3 px-4 text-right tabular-nums">6.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">12.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4">Ma-nơ-canh trưng bày</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">5</td><td class="py-3 px-4 text-right tabular-nums">1.500.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">7.500.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">4</td><td class="py-3 px-4">Gương soi &amp; rèm phòng thử đồ</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">1</td><td class="py-3 px-4 text-right tabular-nums">4.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">4.000.000</td></tr>
+
+            <!-- C -->
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">C</td>
+              <td colspan="4" class="py-2.5 px-4">Dịch vụ thử mặc tại nhà</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">15.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4">Hộp vải thử mặc tái sử dụng (cotton)</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">50</td><td class="py-3 px-4 text-right tabular-nums">120.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">6.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4">Móc gỗ &amp; túi bọc vải không dệt</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">150</td><td class="py-3 px-4 text-right tabular-nums">20.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">3.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4">Máy in hóa đơn nhiệt + đầu đọc mã vạch</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">2</td><td class="py-3 px-4 text-right tabular-nums">3.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">6.000.000</td></tr>
+
+            <!-- D -->
+            <tr class="bg-linen/50 font-semibold text-forest">
+              <td class="py-2.5 px-4 text-center">D</td>
+              <td colspan="4" class="py-2.5 px-4">Văn phòng &amp; công nghệ</td>
+              <td class="py-2.5 px-4 text-right tabular-nums">52.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4">Laptop</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">2</td><td class="py-3 px-4 text-right tabular-nums">14.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">28.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4">Máy ảnh + đèn chụp sản phẩm</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">1</td><td class="py-3 px-4 text-right tabular-nums">18.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">18.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4">Máy in tem nhãn nhiệt</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">1</td><td class="py-3 px-4 text-right tabular-nums">3.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">3.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">4</td><td class="py-3 px-4">Bình chữa cháy</td><td class="py-3 px-4 text-center">Cái</td><td class="py-3 px-4 text-center tabular-nums">6</td><td class="py-3 px-4 text-right tabular-nums">250.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">1.500.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">5</td><td class="py-3 px-4">Đồng phục nhân viên (áo lanh)</td><td class="py-3 px-4 text-center">Bộ</td><td class="py-3 px-4 text-center tabular-nums">10</td><td class="py-3 px-4 text-right tabular-nums">150.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">1.500.000</td></tr>
+          </tbody>
+          <tfoot class="bg-linen/80 font-bold text-forest border-t border-sand">
+            <tr>
+              <td colspan="5" class="py-3 px-4 text-center">TỔNG CỘNG</td>
+              <td class="py-3 px-4 text-right tabular-nums">190.900.000</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: CCDC có nguyên giá dưới 30 triệu/đơn vị, phân bổ đều 24 tháng ≈ 7.954.167 đ/tháng.
+      </div>
+    </section>
+
+    <!-- Bảng 4 -->
+    <section id="bang-4" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 4. Tập hợp chi phí lớn phân bổ nhiều kỳ</h2>
+        <span class="px-3 py-1 rounded-full bg-forest text-white text-xs font-semibold">Tổng: 261.000.000 đ (25.194.444 đ/tháng)</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-14 text-center">STT</th>
+              <th class="py-3 px-4 font-semibold min-w-[280px]">Khoản chi phí</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Giá trị (VNĐ)</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">Kỳ phân bổ (tháng)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Phân bổ/tháng (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40">
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4">Thuê xưởng + showroom + kho (~120 m²) trả trước 6 tháng (18.000.000 đ/tháng)</td><td class="py-3 px-4 text-right tabular-nums">108.000.000</td><td class="py-3 px-4 text-center tabular-nums">6</td><td class="py-3 px-4 text-right font-medium tabular-nums">18.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4">Cải tạo xưởng &amp; showroom thuê (sàn, sơn, ánh sáng, thông gió, chống ẩm, biển hiệu)</td><td class="py-3 px-4 text-right tabular-nums">70.000.000</td><td class="py-3 px-4 text-center tabular-nums">36</td><td class="py-3 px-4 text-right font-medium tabular-nums">1.944.444</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4">Website bán hàng tích hợp đặt lịch thử mặc &amp; thanh toán</td><td class="py-3 px-4 text-right tabular-nums">25.000.000</td><td class="py-3 px-4 text-center tabular-nums">24</td><td class="py-3 px-4 text-right font-medium tabular-nums">1.041.667</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">4</td><td class="py-3 px-4">Thiết kế nhận diện thương hiệu (logo, nhãn dệt, bao bì)</td><td class="py-3 px-4 text-right tabular-nums">15.000.000</td><td class="py-3 px-4 text-center tabular-nums">24</td><td class="py-3 px-4 text-right font-medium tabular-nums">625.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">5</td><td class="py-3 px-4">Phát triển mẫu đợt đầu (thiết kế, rập, may mẫu)</td><td class="py-3 px-4 text-right tabular-nums">12.000.000</td><td class="py-3 px-4 text-center tabular-nums">12</td><td class="py-3 px-4 text-right font-medium tabular-nums">1.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">6</td><td class="py-3 px-4">Chụp lookbook &amp; chiến dịch ra mắt thương hiệu</td><td class="py-3 px-4 text-right tabular-nums">20.000.000</td><td class="py-3 px-4 text-center tabular-nums">12</td><td class="py-3 px-4 text-right font-medium tabular-nums">1.666.667</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">7</td><td class="py-3 px-4">Phần mềm kế toán &amp; quản lý bán hàng (bản quyền 12 tháng)</td><td class="py-3 px-4 text-right tabular-nums">6.000.000</td><td class="py-3 px-4 text-center tabular-nums">12</td><td class="py-3 px-4 text-right font-medium tabular-nums">500.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">8</td><td class="py-3 px-4">Bảo hiểm cháy nổ bắt buộc (12 tháng)</td><td class="py-3 px-4 text-right tabular-nums">5.000.000</td><td class="py-3 px-4 text-center tabular-nums">12</td><td class="py-3 px-4 text-right font-medium tabular-nums">416.667</td></tr>
+          </tbody>
+          <tfoot class="bg-linen/80 font-bold text-forest border-t border-sand">
+            <tr>
+              <td colspan="2" class="py-3 px-4 text-center">TỔNG</td>
+              <td class="py-3 px-4 text-right tabular-nums">261.000.000</td>
+              <td class="py-3 px-4"></td>
+              <td class="py-3 px-4 text-right tabular-nums">25.194.444</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: tiền đặt cọc thuê mặt bằng (thường 2 tháng ≈ 36.000.000 đ) là khoản ký quỹ, không phải chi phí nên không đưa vào bảng nhưng vẫn phải chuẩn bị vốn. Khoản thuê xưởng được phân bổ trong 6 tháng đầu rồi tiếp tục gia hạn.
+      </div>
+    </section>
+
+    <!-- Bảng 5 -->
+    <section id="bang-5" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 5. Tập hợp chi phí nhân sự ban đầu</h2>
+        <span class="px-3 py-1 rounded-full bg-forest text-white text-xs font-semibold">Tổng / tháng: 83.980.000 đ (08 NS)</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-12 text-center">STT</th>
+              <th class="py-3 px-4 font-semibold min-w-[160px]">Vị trí cần tuyển</th>
+              <th class="py-3 px-4 font-semibold text-center">SL</th>
+              <th class="py-3 px-4 font-semibold min-w-[220px]">Tiêu chí tuyển dụng</th>
+              <th class="py-3 px-4 font-semibold min-w-[220px]">Mô tả công việc</th>
+              <th class="py-3 px-4 font-semibold min-w-[160px]">Mức lương/tháng (VNĐ)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Thành tiền (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40">
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">1</td>
+              <td class="py-3 px-4 font-medium">Thợ cả kiêm thiết kế rập</td>
+              <td class="py-3 px-4 text-center tabular-nums">01</td>
+              <td class="py-3 px-4 text-gray-600">Từ 5 năm kinh nghiệm may mặc, có khả năng lên rập, nắm tính chất vải lanh/tre/cotton.</td>
+              <td class="py-3 px-4 text-gray-600">Thiết kế mẫu, lên rập, hướng dẫn thợ may, kiểm soát chất lượng mẫu.</td>
+              <td class="py-3 px-4 whitespace-nowrap">12.000.000 – 15.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">12.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">2</td>
+              <td class="py-3 px-4 font-medium">Thợ may</td>
+              <td class="py-3 px-4 text-center tabular-nums">02</td>
+              <td class="py-3 px-4 text-gray-600">Tay nghề tốt, ưu tiên người địa phương, cẩn thận với vải mỏng/dễ xước.</td>
+              <td class="py-3 px-4 text-gray-600">May thành phẩm theo rập, hoàn thiện đường may.</td>
+              <td class="py-3 px-4 whitespace-nowrap">7.000.000 – 9.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">16.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">3</td>
+              <td class="py-3 px-4 font-medium">Thợ cắt kiêm KCS</td>
+              <td class="py-3 px-4 text-center tabular-nums">01</td>
+              <td class="py-3 px-4 text-gray-600">Biết cắt vải theo rập, tiết kiệm vải; có mắt kiểm hàng.</td>
+              <td class="py-3 px-4 text-gray-600">Trải – cắt vải, kiểm tra lỗi vải/lỗi may, đóng gói.</td>
+              <td class="py-3 px-4 whitespace-nowrap">7.000.000 – 9.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">8.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">4</td>
+              <td class="py-3 px-4 font-medium">Nhân viên Marketing &amp; nội dung số</td>
+              <td class="py-3 px-4 text-center tabular-nums">01</td>
+              <td class="py-3 px-4 text-gray-600">Thành thạo Facebook/TikTok/Shopee, chụp – dựng video ngắn.</td>
+              <td class="py-3 px-4 text-gray-600">Xây dựng nội dung kể chuyện chất liệu tự nhiên, quản trị fanpage, chạy quảng cáo, livestream.</td>
+              <td class="py-3 px-4 whitespace-nowrap">8.000.000 – 10.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">8.000.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">5</td>
+              <td class="py-3 px-4 font-medium">Nhân viên tư vấn bán hàng &amp; điều phối lịch thử mặc</td>
+              <td class="py-3 px-4 text-center tabular-nums">01</td>
+              <td class="py-3 px-4 text-gray-600">Giao tiếp tốt, có kiến thức về size/phối đồ.</td>
+              <td class="py-3 px-4 text-gray-600">Chốt đơn online, nhận lịch thử mặc, tư vấn size, chăm sóc sau bán.</td>
+              <td class="py-3 px-4">7.000.000 – 8.000.000 + hoa hồng</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">7.500.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">6</td>
+              <td class="py-3 px-4 font-medium">Nhân viên giao nhận &amp; thử mặc tại nhà</td>
+              <td class="py-3 px-4 text-center tabular-nums">01</td>
+              <td class="py-3 px-4 text-gray-600">Có xe máy, bằng lái, trung thực, ngoại hình gọn gàng.</td>
+              <td class="py-3 px-4 text-gray-600">Giao hộp thử mặc, hỗ trợ khách thử, thu hồi hàng trả, thu tiền.</td>
+              <td class="py-3 px-4">7.000.000 – 8.000.000 + phụ cấp xăng xe</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">7.500.000</td>
+            </tr>
+            <tr class="searchable-row hover:bg-cream/70">
+              <td class="py-3 px-4 text-center text-gray-500">7</td>
+              <td class="py-3 px-4 font-medium">Kế toán kiêm thủ kho</td>
+              <td class="py-3 px-4 text-center tabular-nums">01</td>
+              <td class="py-3 px-4 text-gray-600">Tốt nghiệp kế toán, biết phần mềm kế toán, hóa đơn điện tử.</td>
+              <td class="py-3 px-4 text-gray-600">Quản lý nhập – xuất – tồn vải, phụ liệu, thành phẩm; hóa đơn, thuế, lương.</td>
+              <td class="py-3 px-4 whitespace-nowrap">8.000.000 – 9.000.000</td>
+              <td class="py-3 px-4 text-right font-medium tabular-nums">9.000.000</td>
+            </tr>
+          </tbody>
+          <tfoot class="border-t border-sand">
+            <tr class="bg-linen/50 font-semibold">
+              <td colspan="2" class="py-2.5 px-4 text-center">Tổng lương</td>
+              <td class="py-2.5 px-4 text-center tabular-nums">08</td>
+              <td colspan="3"></td>
+              <td class="py-2.5 px-4 text-right tabular-nums">68.000.000</td>
+            </tr>
+            <tr class="bg-cream/50 text-gray-700">
+              <td colspan="6" class="py-2.5 px-4">Bảo hiểm bắt buộc phần doanh nghiệp đóng (BHXH, BHYT, BHTN, TNLĐ-BNN) – 21,5%</td>
+              <td class="py-2.5 px-4 text-right tabular-nums font-medium">14.620.000</td>
+            </tr>
+            <tr class="bg-cream/50 text-gray-700">
+              <td colspan="6" class="py-2.5 px-4">Kinh phí công đoàn – 2%</td>
+              <td class="py-2.5 px-4 text-right tabular-nums font-medium">1.360.000</td>
+            </tr>
+            <tr class="bg-linen/80 font-bold text-forest border-t border-sand">
+              <td colspan="6" class="py-3 px-4 text-center">TỔNG CHI PHÍ NHÂN SỰ / THÁNG</td>
+              <td class="py-3 px-4 text-right tabular-nums">83.980.000</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: cột Thành tiền = mức lương dự kiến chọn × số lượng (hoa hồng và phụ cấp tính riêng trong Bảng 6). Bảo hiểm tính trên quỹ lương làm căn cứ đóng; cần đối chiếu lại theo hợp đồng lao động thực tế.
+      </div>
+    </section>
+
+    <!-- Bảng 6 -->
+    <section id="bang-6" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 6. Tập hợp biến phí (dự kiến tháng đầu tiên)</h2>
+        <span class="px-3 py-1 rounded-full bg-forest text-white text-xs font-semibold">Tổng: 117.606.000 đ</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-14 text-center">STT</th>
+              <th class="py-3 px-4 font-semibold min-w-[260px]">Khoản mục</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">ĐVT</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Số lượng</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Đơn giá (VNĐ)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Thành tiền (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40">
+            <tr class="bg-linen/50 font-semibold text-forest"><td class="py-2.5 px-4 text-center">A</td><td colspan="5" class="py-2.5 px-4">Nguyên vật liệu trực tiếp</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4">Vải sợi tre</td><td class="py-3 px-4 text-center">m</td><td class="py-3 px-4 text-right tabular-nums">280</td><td class="py-3 px-4 text-right tabular-nums">58.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">16.240.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4">Vải cotton hữu cơ</td><td class="py-3 px-4 text-center">m</td><td class="py-3 px-4 text-right tabular-nums">180</td><td class="py-3 px-4 text-right tabular-nums">52.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">9.360.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4">Vải lanh (flax)</td><td class="py-3 px-4 text-center">m</td><td class="py-3 px-4 text-right tabular-nums">192</td><td class="py-3 px-4 text-right tabular-nums">85.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">16.320.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">4</td><td class="py-3 px-4">Vải lanh pha Tencel</td><td class="py-3 px-4 text-center">m</td><td class="py-3 px-4 text-right tabular-nums">132</td><td class="py-3 px-4 text-right tabular-nums">90.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">11.880.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">5</td><td class="py-3 px-4">Phụ liệu (chỉ, nút, nhãn dệt, nhãn hướng dẫn giặt)</td><td class="py-3 px-4 text-center">sp</td><td class="py-3 px-4 text-right tabular-nums">550</td><td class="py-3 px-4 text-right text-gray-600">Theo định mức</td><td class="py-3 px-4 text-right font-medium tabular-nums">4.710.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">6</td><td class="py-3 px-4">Bao bì (túi vải/hộp giấy tái chế) &amp; tem nhãn QR</td><td class="py-3 px-4 text-center">sp</td><td class="py-3 px-4 text-right tabular-nums">550</td><td class="py-3 px-4 text-right text-gray-600">Theo định mức</td><td class="py-3 px-4 text-right font-medium tabular-nums">6.500.000</td></tr>
+
+            <tr class="bg-linen/50 font-semibold text-forest"><td class="py-2.5 px-4 text-center">B</td><td colspan="5" class="py-2.5 px-4">Chi phí bán hàng &amp; dịch vụ thử mặc</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">7</td><td class="py-3 px-4">Phí giao hàng đơn online (không thử mặc)</td><td class="py-3 px-4 text-center">đơn</td><td class="py-3 px-4 text-right tabular-nums">200</td><td class="py-3 px-4 text-right tabular-nums">25.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">5.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">8</td><td class="py-3 px-4">Dịch vụ thử mặc: vận chuyển 2 chiều, giặt hấp khử khuẩn, hao mòn hộp</td><td class="py-3 px-4 text-center">lượt</td><td class="py-3 px-4 text-right tabular-nums">240</td><td class="py-3 px-4 text-right tabular-nums">30.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">7.200.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">9</td><td class="py-3 px-4">Hao hụt, hư hỏng hàng thử mặc &amp; đổi trả</td><td class="py-3 px-4 text-center">%</td><td class="py-3 px-4 text-right tabular-nums">1,5%</td><td class="py-3 px-4 text-right text-gray-600">DT chưa VAT</td><td class="py-3 px-4 text-right font-medium tabular-nums">2.771.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">10</td><td class="py-3 px-4">Phí sàn TMĐT &amp; cổng thanh toán (50% đơn qua sàn, ~14%)</td><td class="py-3 px-4 text-center">%</td><td class="py-3 px-4 text-right tabular-nums">7%</td><td class="py-3 px-4 text-right text-gray-600">DT chưa VAT</td><td class="py-3 px-4 text-right font-medium tabular-nums">12.931.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">11</td><td class="py-3 px-4">Hoa hồng bán hàng (tư vấn, giao nhận)</td><td class="py-3 px-4 text-center">%</td><td class="py-3 px-4 text-right tabular-nums">2%</td><td class="py-3 px-4 text-right text-gray-600">DT chưa VAT</td><td class="py-3 px-4 text-right font-medium tabular-nums">3.694.000</td></tr>
+
+            <tr class="bg-linen/50 font-semibold text-forest"><td class="py-2.5 px-4 text-center">C</td><td colspan="5" class="py-2.5 px-4">Chi phí vận hành biến đổi</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">12</td><td class="py-3 px-4">Điện, nước, internet (xưởng may + giặt hấp)</td><td class="py-3 px-4 text-center">tháng</td><td class="py-3 px-4 text-right tabular-nums">1</td><td class="py-3 px-4 text-right tabular-nums">6.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">6.000.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">13</td><td class="py-3 px-4">Marketing &amp; quảng cáo (Meta/TikTok Ads, KOC, nội dung)</td><td class="py-3 px-4 text-center">tháng</td><td class="py-3 px-4 text-right tabular-nums">1</td><td class="py-3 px-4 text-right tabular-nums">15.000.000</td><td class="py-3 px-4 text-right font-medium tabular-nums">15.000.000</td></tr>
+          </tbody>
+          <tfoot class="bg-linen/80 font-bold text-forest border-t border-sand">
+            <tr>
+              <td colspan="5" class="py-3 px-4 text-center">TỔNG BIẾN PHÍ THÁNG ĐẦU</td>
+              <td class="py-3 px-4 text-right tabular-nums">117.606.000</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: sản lượng tháng đầu 550 sản phẩm; định mức vải/sản phẩm đã gồm hao hụt cắt. Doanh thu chưa VAT tháng đầu = 184.721.818 đ (Bảng 8). Chi phí 240 lượt thử mặc là 7.200.000 đ, trong khi phí thu được chỉ 7.584.000 đ (phần còn lại được hoàn cho khách mua hàng).
+      </div>
+    </section>
+
+    <!-- Bảng 7 & Bảng 7 tiếp -->
+    <section id="bang-7" class="space-y-6 scroll-mt-32">
+      <!-- Bảng 7: Mô tả sản phẩm, dịch vụ -->
+      <div class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 7. Mô tả các sản phẩm, dịch vụ</h2>
+          <span class="px-3 py-1 rounded-full bg-earth text-white text-xs font-semibold">5 sản phẩm / dịch vụ</span>
+        </div>
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-cream text-gray-700 border-b border-sand/60">
+              <tr>
+                <th class="py-3 px-4 font-semibold w-12 text-center">TT</th>
+                <th class="py-3 px-4 font-semibold min-w-[170px]">Tên SP/DV</th>
+                <th class="py-3 px-4 font-semibold min-w-[300px]">Mô tả sản phẩm</th>
+                <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Giá thành</th>
+                <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Giá bán</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-sand/40">
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-3 px-4 text-center text-gray-500">1</td>
+                <td class="py-3 px-4"><div class="font-bold text-forest">Trúc Mát</div><div class="text-xs text-gray-500">Áo thun sợi tre</div></td>
+                <td class="py-3 px-4 text-gray-700 space-y-1">
+                  <p>Áo thun sợi tre – dòng bình dân, mặc hằng ngày.</p>
+                  <p class="text-xs text-gray-600"><strong>Chất liệu:</strong> vải thun sợi tre (cellulose từ tre), mềm, thoáng, thấm hút tốt.</p>
+                  <p class="text-xs text-gray-600"><strong>Kiểu dáng:</strong> áo thun unisex cổ tròn, tông màu đất, size S–XXL. Bảo quản: giặt dưới 30°C, không dùng chất tẩy mạnh.</p>
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">126.000 vnđ</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-forest tabular-nums">229.000 vnđ</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-3 px-4 text-center text-gray-500">2</td>
+                <td class="py-3 px-4"><div class="font-bold text-forest">Bông Mây</div><div class="text-xs text-gray-500">Bộ mặc nhà cotton hữu cơ</div></td>
+                <td class="py-3 px-4 text-gray-700 space-y-1">
+                  <p>Bộ mặc nhà cotton hữu cơ – dòng trung cấp, phù hợp làm quà.</p>
+                  <p class="text-xs text-gray-600"><strong>Chất liệu:</strong> cotton hữu cơ mềm, thân thiện với da nhạy cảm.</p>
+                  <p class="text-xs text-gray-600">Bộ 2 món (áo + quần) form rộng, thoải mái. Đóng gói túi vải dùng lại được.</p>
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">215.000 vnđ</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-forest tabular-nums">389.000 vnđ</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-3 px-4 text-center text-gray-500">3</td>
+                <td class="py-3 px-4"><div class="font-bold text-forest">Lanh Gió</div><div class="text-xs text-gray-500">Áo sơ mi lanh</div></td>
+                <td class="py-3 px-4 text-gray-700 space-y-1">
+                  <p>Áo sơ mi lanh – đi làm, du lịch.</p>
+                  <p class="text-xs text-gray-600"><strong>Chất liệu:</strong> vải lanh (từ sợi cây lanh), thoáng, càng giặt càng mềm; nếp nhăn nhẹ là đặc trưng của chất liệu.</p>
+                  <p class="text-xs text-gray-600">Form suông, có size từ S đến XL.</p>
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">255.000 vnđ</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-forest tabular-nums">459.000 vnđ</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-3 px-4 text-center text-gray-500">4</td>
+                <td class="py-3 px-4"><div class="font-bold text-forest">Sương Sớm</div><div class="text-xs text-gray-500">Đầm lanh pha Tencel</div></td>
+                <td class="py-3 px-4 text-gray-700 space-y-1">
+                  <p>Đầm lanh pha Tencel – dòng cao cấp, số lượng giới hạn mỗi lô.</p>
+                  <p class="text-xs text-gray-600"><strong>Chất liệu:</strong> lanh pha Tencel (sợi cellulose từ gỗ), rủ mềm và ít nhăn hơn lanh nguyên chất.</p>
+                  <p class="text-xs text-gray-600">Phù hợp đi tiệc nhẹ, sự kiện, làm quà tặng.</p>
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">390.000 vnđ</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-forest tabular-nums">690.000 vnđ</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-3 px-4 text-center text-gray-500">5</td>
+                <td class="py-3 px-4"><div class="font-bold text-earth">Thử Tại Nhà</div><div class="text-xs text-gray-500">Dịch vụ thử mặc tại nhà</div></td>
+                <td class="py-3 px-4 text-gray-700 space-y-1">
+                  <p><strong>Quy trình:</strong> đặt lịch qua website/Zalo OA → chọn tối đa 3 mẫu và size → giao tận nhà trong 24 giờ → thử trong 48 giờ → giữ món ưng ý, trả phần còn lại cho nhân viên (miễn phí).</p>
+                  <p class="text-xs text-gray-600">Phí 79.000 đ/lượt, hoàn 100% (trừ vào đơn) nếu mua từ 1 sản phẩm. Đồ trả về được giặt hấp khử khuẩn, kiểm tra trước khi cho khách khác thử.</p>
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">60.000 vnđ</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap font-bold text-earth tabular-nums">79.000 vnđ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+          Ghi chú: cột hình ảnh để trống, bạn chèn ảnh sản phẩm/mockup của nhóm vào. Cần ghi đúng thành phần sợi trên nhãn (ví dụ “sợi tre” thực chất là cellulose tái sinh từ tre) và tránh quảng cáo công dụng y tế.
+        </div>
+      </div>
+
+      <!-- Bảng 7 (tiếp) -->
+      <div class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 7 (tiếp). Cấu thành giá thành và giá bán sản phẩm, dịch vụ</h2>
+          <span class="text-xs text-gray-600">Đơn vị: VNĐ (cuộn ngang để xem hết các cột)</span>
+        </div>
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead class="bg-cream text-gray-700 border-b border-sand/60">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold text-center">STT</th>
+                <th class="py-2.5 px-3 font-semibold min-w-[180px]">Sản phẩm / dịch vụ</th>
+                <th class="py-2.5 px-3 font-semibold text-center">ĐVT</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Vải sợi tự nhiên</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Phụ liệu</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Bao bì &amp; tem</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-linen/60">NVL trực tiếp (A)</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Nhân công (B1)</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">KH &amp; CCDC (B2)</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">CP chung (B3)</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-linen/60">Tổng CP khác (B)</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-amber-50 text-earth">GIÁ THÀNH (A+B)</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">LN định hướng</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">% LN / giá thành</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">VAT 10%</th>
+                <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap bg-forest/10 text-forest">GIÁ BÁN NIÊM YẾT</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-sand/40 tabular-nums">
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-2.5 px-3 text-center text-gray-500">1</td>
+                <td class="py-2.5 px-3 font-medium">Trúc Mát – Áo thun sợi tre</td>
+                <td class="py-2.5 px-3 text-center">Cái</td>
+                <td class="py-2.5 px-3 text-right">58.000</td>
+                <td class="py-2.5 px-3 text-right">6.000</td>
+                <td class="py-2.5 px-3 text-right">8.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">72.000</td>
+                <td class="py-2.5 px-3 text-right">26.000</td>
+                <td class="py-2.5 px-3 text-right">8.000</td>
+                <td class="py-2.5 px-3 text-right">20.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">54.000</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-amber-50/70 text-earth">126.000</td>
+                <td class="py-2.5 px-3 text-right">82.182</td>
+                <td class="py-2.5 px-3 text-right">65,2%</td>
+                <td class="py-2.5 px-3 text-right">20.818</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-forest/5 text-forest">229.000</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-2.5 px-3 text-center text-gray-500">2</td>
+                <td class="py-2.5 px-3 font-medium">Bông Mây – Bộ mặc nhà cotton hữu cơ</td>
+                <td class="py-2.5 px-3 text-center">Bộ</td>
+                <td class="py-2.5 px-3 text-right">104.000</td>
+                <td class="py-2.5 px-3 text-right">9.000</td>
+                <td class="py-2.5 px-3 text-right">12.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">125.000</td>
+                <td class="py-2.5 px-3 text-right">48.000</td>
+                <td class="py-2.5 px-3 text-right">12.000</td>
+                <td class="py-2.5 px-3 text-right">30.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">90.000</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-amber-50/70 text-earth">215.000</td>
+                <td class="py-2.5 px-3 text-right">138.636</td>
+                <td class="py-2.5 px-3 text-right">64,5%</td>
+                <td class="py-2.5 px-3 text-right">35.364</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-forest/5 text-forest">389.000</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-2.5 px-3 text-center text-gray-500">3</td>
+                <td class="py-2.5 px-3 font-medium">Lanh Gió – Áo sơ mi lanh</td>
+                <td class="py-2.5 px-3 text-center">Cái</td>
+                <td class="py-2.5 px-3 text-right">136.000</td>
+                <td class="py-2.5 px-3 text-right">10.000</td>
+                <td class="py-2.5 px-3 text-right">14.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">160.000</td>
+                <td class="py-2.5 px-3 text-right">55.000</td>
+                <td class="py-2.5 px-3 text-right">12.000</td>
+                <td class="py-2.5 px-3 text-right">28.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">95.000</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-amber-50/70 text-earth">255.000</td>
+                <td class="py-2.5 px-3 text-right">162.273</td>
+                <td class="py-2.5 px-3 text-right">63,6%</td>
+                <td class="py-2.5 px-3 text-right">41.727</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-forest/5 text-forest">459.000</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-2.5 px-3 text-center text-gray-500">4</td>
+                <td class="py-2.5 px-3 font-medium">Sương Sớm – Đầm lanh pha Tencel</td>
+                <td class="py-2.5 px-3 text-center">Cái</td>
+                <td class="py-2.5 px-3 text-right">198.000</td>
+                <td class="py-2.5 px-3 text-right">17.000</td>
+                <td class="py-2.5 px-3 text-right">25.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">240.000</td>
+                <td class="py-2.5 px-3 text-right">90.000</td>
+                <td class="py-2.5 px-3 text-right">20.000</td>
+                <td class="py-2.5 px-3 text-right">40.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">150.000</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-amber-50/70 text-earth">390.000</td>
+                <td class="py-2.5 px-3 text-right">237.273</td>
+                <td class="py-2.5 px-3 text-right">60,8%</td>
+                <td class="py-2.5 px-3 text-right">62.727</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-forest/5 text-forest">690.000</td>
+              </tr>
+              <tr class="searchable-row hover:bg-cream/70">
+                <td class="py-2.5 px-3 text-center text-gray-500">5</td>
+                <td class="py-2.5 px-3 font-medium">Thử Tại Nhà – Dịch vụ thử mặc tại nhà</td>
+                <td class="py-2.5 px-3 text-center">Lượt</td>
+                <td class="py-2.5 px-3 text-right">–</td>
+                <td class="py-2.5 px-3 text-right">6.000</td>
+                <td class="py-2.5 px-3 text-right">24.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">30.000</td>
+                <td class="py-2.5 px-3 text-right">14.000</td>
+                <td class="py-2.5 px-3 text-right">10.000</td>
+                <td class="py-2.5 px-3 text-right">6.000</td>
+                <td class="py-2.5 px-3 text-right font-semibold bg-linen/40">30.000</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-amber-50/70 text-earth">60.000</td>
+                <td class="py-2.5 px-3 text-right">11.818</td>
+                <td class="py-2.5 px-3 text-right">19,7%</td>
+                <td class="py-2.5 px-3 text-right">7.182</td>
+                <td class="py-2.5 px-3 text-right font-bold bg-forest/5 text-forest">79.000</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600 space-y-1">
+          <p><strong>Công thức:</strong> Giá thành = NVL trực tiếp (A) + Chi phí khác (B = B1 + B2 + B3); Giá bán niêm yết = Giá thành + Lợi nhuận định hướng + VAT 10% (VAT = 10% × (Giá thành + Lợi nhuận)). Đơn vị: VNĐ.</p>
+          <p>Với dịch vụ thử mặc: cột “Phụ liệu” là vật tư giặt hấp, tem niêm phong; cột “Bao bì” là vận chuyển 2 chiều và hao mòn hộp thử. Biên lợi nhuận thấp vì đây là dịch vụ kích cầu mua hàng.</p>
+          <p>Chi phí nhân công, khấu hao/phân bổ và chi phí chung được phân bổ theo định mức ở công suất chuẩn khoảng 1.000 sản phẩm/tháng (khớp với Bảng 2, 3, 4, 5). Tháng đầu chỉ bán 550 sản phẩm nên phần công suất chưa dùng là chi phí chưa phân bổ, ghi vào chi phí kỳ.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bảng 8 -->
+    <section id="bang-8" class="data-section bg-white rounded-2xl border border-sand/60 shadow-sm overflow-hidden scroll-mt-32">
+      <div class="px-5 py-4 bg-linen/70 border-b border-sand/60 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-forest">Bảng 8. Tập hợp doanh thu 1 tháng (tháng đầu tiên)</h2>
+        <span class="px-3 py-1 rounded-full bg-emerald-700 text-white text-xs font-semibold">Tổng (gồm VAT): 203.194.000 đ</span>
+      </div>
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-cream text-gray-700 border-b border-sand/60">
+            <tr>
+              <th class="py-3 px-4 font-semibold w-14 text-center">STT</th>
+              <th class="py-3 px-4 font-semibold min-w-[220px]">Sản phẩm / dịch vụ</th>
+              <th class="py-3 px-4 font-semibold text-center whitespace-nowrap">ĐVT</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">SL bán (1)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Giá bán/sp (2)</th>
+              <th class="py-3 px-4 font-semibold text-right whitespace-nowrap">Thành tiền (3) = (1) x (2)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand/40 tabular-nums">
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">1</td><td class="py-3 px-4 font-medium">Trúc Mát – Áo thun sợi tre</td><td class="py-3 px-4 text-center">Cái/Bộ</td><td class="py-3 px-4 text-right">280</td><td class="py-3 px-4 text-right">229.000</td><td class="py-3 px-4 text-right font-medium">64.120.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">2</td><td class="py-3 px-4 font-medium">Bông Mây – Bộ mặc nhà cotton hữu cơ</td><td class="py-3 px-4 text-center">Cái/Bộ</td><td class="py-3 px-4 text-right">90</td><td class="py-3 px-4 text-right">389.000</td><td class="py-3 px-4 text-right font-medium">35.010.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">3</td><td class="py-3 px-4 font-medium">Lanh Gió – Áo sơ mi lanh</td><td class="py-3 px-4 text-center">Cái/Bộ</td><td class="py-3 px-4 text-right">120</td><td class="py-3 px-4 text-right">459.000</td><td class="py-3 px-4 text-right font-medium">55.080.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">4</td><td class="py-3 px-4 font-medium">Sương Sớm – Đầm lanh pha Tencel</td><td class="py-3 px-4 text-center">Cái/Bộ</td><td class="py-3 px-4 text-right">60</td><td class="py-3 px-4 text-right">690.000</td><td class="py-3 px-4 text-right font-medium">41.400.000</td></tr>
+            <tr class="searchable-row hover:bg-cream/70"><td class="py-3 px-4 text-center text-gray-500">5</td><td class="py-3 px-4 font-medium">Thử Tại Nhà – phí thử mặc (96/240 lượt thu phí)</td><td class="py-3 px-4 text-center">Lượt</td><td class="py-3 px-4 text-right">96</td><td class="py-3 px-4 text-right">79.000</td><td class="py-3 px-4 text-right font-medium">7.584.000</td></tr>
+          </tbody>
+          <tfoot class="border-t border-sand tabular-nums">
+            <tr class="bg-linen/80 font-bold text-forest">
+              <td colspan="3" class="py-3 px-4 text-center">TỔNG DOANH THU (đã gồm VAT)</td>
+              <td class="py-3 px-4 text-right">646</td>
+              <td class="py-3 px-4"></td>
+              <td class="py-3 px-4 text-right">203.194.000</td>
+            </tr>
+            <tr class="bg-cream/60 text-gray-700">
+              <td colspan="5" class="py-2.5 px-4">Trong đó: Doanh thu chưa VAT</td>
+              <td class="py-2.5 px-4 text-right font-semibold">184.721.818</td>
+            </tr>
+            <tr class="bg-cream/60 text-gray-700">
+              <td colspan="5" class="py-2.5 px-4">Trong đó: VAT đầu ra 10%</td>
+              <td class="py-2.5 px-4 text-right font-semibold">18.472.182</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-cream/60 border-t border-sand/40 text-xs italic text-gray-600">
+        Ghi chú: tháng đầu có 240 lượt đặt thử mặc, dự kiến 60% (144 lượt) chốt mua nên được hoàn phí và trừ vào đơn hàng; 96 lượt còn lại thu phí 79.000 đ. Doanh thu sản phẩm đã gồm các đơn phát sinh từ thử mặc. Số liệu sản lượng là giả định, cần điều chỉnh theo khảo sát thực tế của nhóm.
+      </div>
+    </section>
+
+    <!-- QR Code Section inline -->
+    <section id="qr-section" class="bg-white rounded-2xl border border-sand/60 p-5 sm:p-6 shadow-sm no-print">
+      <div class="flex flex-col md:flex-row items-center gap-6">
+        <div class="flex flex-col items-center justify-center p-4 bg-cream rounded-2xl border border-sand/60 shrink-0">
+          <div id="inlineQrBox" class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-center min-w-[180px] min-h-[180px]"></div>
+          <p class="text-[11px] text-gray-500 mt-2 text-center">Quét bằng camera điện thoại</p>
+        </div>
+        <div class="flex-1 space-y-3 w-full">
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-forest/10 text-forest"><i data-lucide="smartphone" class="w-4 h-4"></i></span>
+            <h2 class="text-lg font-bold text-forest">Đường dẫn &amp; Mã QR xem trên điện thoại</h2>
+          </div>
+          <p id="qrStatusText" class="text-sm text-gray-600"></p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="qrUrlInput" type="url" placeholder="Dán URL trang web sau khi đưa lên mạng (vd: https://ktk-tai-chinh.netlify.app)" class="flex-1 px-3.5 py-2 text-sm rounded-xl border border-sand bg-cream/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest/30 focus:border-forest">
+            <button id="updateQrBtn" type="button" class="px-4 py-2 rounded-xl bg-forest hover:bg-moss text-white text-sm font-medium transition shrink-0">
+              Cập nhật QR
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="downloadQrBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand/60 text-ink text-xs sm:text-sm font-medium transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Tải ảnh mã QR
+            </button>
+            <button id="copyUrlBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linen hover:bg-sand/60 text-ink text-xs sm:text-sm font-medium transition">
+              <i data-lucide="copy" class="w-4 h-4"></i> Sao chép đường dẫn
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-sand/60 py-4 text-center text-xs text-gray-500 no-print">
+    Dự án thời trang sợi tự nhiên “KTK” • Báo cáo chi phí &amp; doanh thu dự kiến
+  </footer>
+
+  <!-- QR Modal -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-sand/60 space-y-4 relative">
+      <div class="flex items-center justify-between">
+        <h3 id="qrModalTitle" class="text-lg font-bold text-forest flex items-center gap-2">
+          <i data-lucide="qr-code" class="w-5 h-5"></i> Mã QR xem trên điện thoại
+        </h3>
+        <button id="closeQrModalBtn" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-linen transition" aria-label="Đóng">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex flex-col items-center justify-center p-4 bg-cream rounded-2xl border border-sand/60">
+        <div id="modalQrBox" class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-center min-w-[200px] min-h-[200px]"></div>
+      </div>
+      <p id="modalQrNote" class="text-xs text-gray-600 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button id="modalDownloadQrBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-forest hover:bg-moss text-white text-sm font-medium transition">
+          <i data-lucide="download" class="w-4 h-4"></i> Tải mã QR
+        </button>
+        <button id="modalScrollQrBtn" type="button" class="px-4 py-2.5 rounded-xl bg-linen hover:bg-sand/60 text-ink text-sm font-medium transition">
+          Đổi URL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-forest text-white text-sm font-medium shadow-lg transition-opacity"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2600);
+      }
+
+      // Charts
+      if (window.Chart) {
+        const capexCtx = document.getElementById('capexChart');
+        new Chart(capexCtx, {
+          type: 'doughnut',
+          data: {
+            labels: [
+              'Bảng 1: Thành lập (37tr)',
+              'Bảng 2: TSCĐ (187tr)',
+              'Bảng 3: CCDC (190,9tr)',
+              'Bảng 4: Phân bổ nhiều kỳ (261tr)'
+            ],
+            datasets: [{
+              data: [37000000, 187000000, 190900000, 261000000],
+              backgroundColor: ['#8C6239', '#2F4F3E', '#5D8A70', '#D9A05B'],
+              borderWidth: 2,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const val = ctx.raw || 0;
+                    return `${ctx.label}: ${val.toLocaleString('vi-VN')} đ`;
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        const revCtx = document.getElementById('revenueChart');
+        new Chart(revCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Trúc Mát', 'Bông Mây', 'Lanh Gió', 'Sương Sớm', 'Thử Tại Nhà'],
+            datasets: [{
+              label: 'Doanh thu (VNĐ)',
+              data: [64120000, 35010000, 55080000, 41400000, 7584000],
+              backgroundColor: ['#2F4F3E', '#466D57', '#6B9078', '#8C6239', '#D9A05B'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${(ctx.raw || 0).toLocaleString('vi-VN')} đ`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: (val) => (val / 1000000) + 'tr'
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Search filtering
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const searchStatus = document.getElementById('searchStatus');
+      const rows = Array.from(document.querySelectorAll('.searchable-row'));
+
+      function handleSearch() {
+        const q = searchInput.value.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('hidden', q.length === 0);
+        let matched = 0;
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          if (!q) {
+            row.style.display = '';
+            row.classList.remove('highlight-row');
+          } else if (text.includes(q)) {
+            row.style.display = '';
+            row.classList.add('highlight-row');
+            matched++;
+          } else {
+            row.style.display = 'none';
+            row.classList.remove('highlight-row');
+          }
+        });
+        if (!q) {
+          searchStatus.textContent = 'Hiển thị toàn bộ 8 bảng số liệu';
+        } else {
+          searchStatus.textContent = `Tìm thấy ${matched} dòng khớp với "${searchInput.value.trim()}"`;
+        }
+      }
+
+      searchInput.addEventListener('input', handleSearch);
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        handleSearch();
+        searchInput.focus();
+      });
+
+      // Print
+      document.getElementById('printBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      // QR Code logic
+      const inlineQrBox = document.getElementById('inlineQrBox');
+      const modalQrBox = document.getElementById('modalQrBox');
+      const qrUrlInput = document.getElementById('qrUrlInput');
+      const qrStatusText = document.getElementById('qrStatusText');
+      const modalQrNote = document.getElementById('modalQrNote');
+
+      const currentHref = window.location.href || '';
+      const isPublicHttp = /^https?:\/\//i.test(currentHref) && !currentHref.includes('localhost') && !currentHref.includes('127.0.0.1');
+      let activeQrUrl = isPublicHttp ? currentHref : 'https://ktk-tai-chinh.netlify.app';
+
+      if (isPublicHttp) {
+        qrUrlInput.value = currentHref;
+        qrStatusText.textContent = 'Mã QR đang trỏ trực tiếp đến đường dẫn hiện tại của trang web. Bạn có thể quét ngay bằng camera điện thoại.';
+        modalQrNote.textContent = `Quét mã để mở trực tiếp: ${currentHref}`;
+      } else {
+        qrUrlInput.value = '';
+        qrStatusText.textContent = 'Trang đang chạy ở chế độ xem trước/tệp cục bộ (chưa có link công khai trên mạng). Sau khi tải tệp HTML này lên host miễn phí (như Netlify Drop, GitHub Pages hoặc Vercel), hãy dán đường dẫn vào ô bên dưới để tạo mã QR quét trên điện thoại.';
+        modalQrNote.textContent = 'Lưu ý: Trang đang ở chế độ xem trước cục bộ. Hãy đưa tệp HTML lên mạng (Netlify Drop / GitHub Pages) rồi dán URL vào mục "Cập nhật QR" để quét trên điện thoại.';
+      }
+
+      function renderQrInto(container, url, size) {
+        container.innerHTML = '';
+        if (window.QRCode) {
+          new QRCode(container, {
+            text: url,
+            width: size,
+            height: size,
+            colorDark: '#2F4F3E',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          container.textContent = 'Không tải được thư viện QR.';
+        }
+      }
+
+      function updateAllQr(url) {
+        activeQrUrl = url;
+        renderQrInto(inlineQrBox, url, 168);
+        renderQrInto(modalQrBox, url, 196);
+      }
+
+      updateAllQr(activeQrUrl);
+
+      document.getElementById('updateQrBtn').addEventListener('click', () => {
+        const val = qrUrlInput.value.trim();
+        if (!val) {
+          showToast('Vui lòng nhập đường dẫn URL hợp lệ');
+          qrUrlInput.focus();
+          return;
+        }
+        const normalized = /^https?:\/\//i.test(val) ? val : 'https://' + val;
+        qrUrlInput.value = normalized;
+        updateAllQr(normalized);
+        qrStatusText.textContent = `Đã cập nhật mã QR cho đường dẫn: ${normalized}`;
+        modalQrNote.textContent = `Quét mã để mở: ${normalized}`;
+        showToast('Đã tạo mã QR mới');
+      });
+
+      function downloadQrImage(container) {
+        const img = container.querySelector('img');
+        const canvas = container.querySelector('canvas');
+        let dataUrl = '';
+        if (canvas) {
+          dataUrl = canvas.toDataURL('image/png');
+        } else if (img && img.src) {
+          dataUrl = img.src;
+        }
+        if (!dataUrl) {
+          showToast('Chưa có ảnh QR để tải');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'ktk-qr-code.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('Đang tải ảnh mã QR...');
+      }
+
+      document.getElementById('downloadQrBtn').addEventListener('click', () => downloadQrImage(inlineQrBox));
+      document.getElementById('modalDownloadQrBtn').addEventListener('click', () => downloadQrImage(modalQrBox));
+
+      document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+        const urlToCopy = qrUrlInput.value.trim() || activeQrUrl;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(urlToCopy);
+          } else {
+            const tmp = document.createElement('textarea');
+            tmp.value = urlToCopy;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+          }
+          showToast('Đã sao chép đường dẫn');
+        } catch (e) {
+          showToast('Không thể sao chép tự động');
+        }
+      });
+
+      // QR Modal toggle
+      const qrModal = document.getElementById('qrModal');
+      document.getElementById('openQrModalBtn').addEventListener('click', () => {
+        qrModal.classList.remove('hidden');
+        qrModal.classList.add('flex');
+      });
+      function closeModal() {
+        qrModal.classList.add('hidden');
+        qrModal.classList.remove('flex');
+      }
+      document.getElementById('closeQrModalBtn').addEventListener('click', closeModal);
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) closeModal();
+      });
+      document.getElementById('modalScrollQrBtn').addEventListener('click', () => {
+        closeModal();
+        document.getElementById('qr-section').scrollIntoView({ behavior: 'smooth' });
+        setTimeout(() => qrUrlInput.focus(), 400);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phiếu Khảo Sát | Mua Quần Áo Online</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FAF9F6',
+            sage: {
+              50: '#F4F7F5',
+              100: '#E5ECE8',
+              200: '#CBD9D1',
+              500: '#5C7C6B',
+              600: '#4F6D5E',
+              700: '#3E574B',
+            },
+            charcoal: '#1F2937',
+            terracotta: '#C87D65',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #1F2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom smooth transition for option pills */
+    .option-card {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .option-card:active {
+      transform: scale(0.98);
+    }
+    .option-card.selected {
+      background-color: #4F6D5E;
+      border-color: #4F6D5E;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(79, 109, 94, 0.2);
+    }
+    .option-card.selected .check-indicator {
+      background-color: #FFFFFF;
+      border-color: #FFFFFF;
+      color: #4F6D5E;
+    }
+
+    /* Progress bar smooth width */
+    #progressBarFill {
+      transition: width 0.35s ease-out;
+    }
+
+    /* Subtle shake animation for missing required questions */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake-error {
+      animation: shake 0.35s ease-in-out;
+      border-color: #E11D48 !important;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12) !important;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF9F6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD9D1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9BB3A6;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden opacity-0 transition-opacity duration-300 pointer-events-none">
+    <div class="bg-charcoal text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium whitespace-nowrap">
+      <svg class="w-4 h-4 text-sage-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toastMessage">Thông báo</span>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No alert/confirm used) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-charcoal mb-2">Xóa toàn bộ dữ liệu?</h3>
+      <p class="text-sm text-stone-500 mb-6 leading-relaxed">Hành động này sẽ xóa vĩnh viễn tất cả các phiếu khảo sát đang lưu trên trình duyệt này và không thể hoàn tác.</p>
+      <div class="flex gap-3">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-stone-200 text-stone-600 font-medium text-sm hover:bg-stone-50 transition">Hủy</button>
+        <button onclick="confirmClearData()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 text-white font-medium text-sm hover:bg-rose-700 transition">Xóa ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation -->
+  <header class="sticky top-0 z-40 bg-ivory/90 backdrop-blur-md border-b border-stone-200/70">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-charcoal text-sm sm:text-base tracking-tight block leading-none">Phiếu Khảo Sát</span>
+          <span class="text-[11px] text-stone-500 font-medium">Mua quần áo online</span>
+        </div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <nav class="flex bg-stone-200/70 p-1 rounded-2xl">
+        <button id="tabSurveyBtn" onclick="switchTab('survey')" class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-charcoal shadow-sm">
+          Làm khảo sát
+        </button>
+        <button id="tabStatsBtn" onclick="switchTab('stats')" class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-charcoal flex items-center gap-1.5">
+          <span>Kết quả</span>
+          <span id="navBadgeCount" class="bg-sage-100 text-sage-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Progress Bar (Visible only on Survey tab) -->
+    <div id="progressContainer" class="w-full bg-stone-200/60 h-1.5 overflow-hidden">
+      <div id="progressBarFill" class="h-full bg-sage-600 w-0"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- ==================== TAB 1: SURVEY FORM ==================== -->
+    <section id="surveyView" class="space-y-6">
+      
+      <!-- Hero Intro Card -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-stone-200/70 relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 bg-sage-50 rounded-full pointer-events-none"></div>
+        <div class="relative">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-50 text-sage-700 text-xs font-semibold mb-3">
+            <span>✨ Khảo sát trải nghiệm mua sắm</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-charcoal tracking-tight leading-tight mb-2">
+            Phiếu Khảo Sát
+          </h1>
+          <p class="text-sm sm:text-base text-stone-500 leading-relaxed mb-4">
+            Chỉ mất khoảng <strong class="text-charcoal font-medium">2–3 phút</strong> chia sẻ thói quen mua quần áo online của bạn để giúp dự án mang đến những sản phẩm vừa vặn, chất lượng và dịch vụ tốt nhất.
+          </p>
+          <div class="flex items-center justify-between text-xs font-medium text-stone-500 pt-3 border-t border-stone-100">
+            <span>Tiến độ hoàn thành (Phần 1 bắt buộc)</span>
+            <span id="progressText" class="text-sage-700 font-bold">0/9 câu bắt buộc</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Info Section -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/70">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-base">👤</span>
+          <h2 class="font-semibold text-charcoal text-sm sm:text-base">Thông tin của bạn <span class="text-stone-400 font-normal text-xs">(Không bắt buộc)</span></h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="userName" class="block text-xs font-medium text-stone-500 mb-1.5">Tên / Biệt danh</label>
+            <input type="text" id="userName" placeholder="VD: Minh Anh" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition">
+          </div>
+          <div>
+            <label for="userAge" class="block text-xs font-medium text-stone-500 mb-1.5">Độ tuổi</label>
+            <select id="userAge" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition text-charcoal">
+              <option value="">Chọn độ tuổi</option>
+              <option value="Dưới 18">Dưới 18 tuổi</option>
+              <option value="18 – 22">18 – 22 tuổi</option>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="userName" class="block text-xs font-medium text-stone-500 mb-1.5">Tên / Biệt danh</label>
+            <input type="text" id="userName" placeholder="VD: Minh Anh" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition">
+          </div>
+          <div>
+            <label for="userAge" class="block text-xs font-medium text-stone-500 mb-1.5">Tuổi / Nghề nghiệp</label>
+            <input type="text" id="userAge" placeholder="VD: 22 tuổi, Sinh viên" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition">
+          </div>
+        </div>
+      </div>
+
+      <!-- PART 1 HEADER -->
+      <div class="pt-2 flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-sage-600 text-white flex items-center justify-center text-sm font-bold shadow-sm">1</span>
+        <div>
+          <h2 class="text-lg font-bold text-charcoal leading-tight">📋 Phiếu Khảo Sát Nhanh</h2>
+          <p class="text-xs text-stone-500">Vui lòng chọn đáp án phù hợp nhất với bạn (Bắt buộc).</p>
+        </div>
+      </div>
+
+      <!-- Part 1 Questions Container (Rendered dynamically via JS) -->
+      <div id="part1Container" class="space-y-4"></div>
+
+      <!-- PART 2 HEADER -->
+      <div class="pt-6 flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-terracotta text-white flex items-center justify-center text-sm font-bold shadow-sm">2</span>
+        <div>
+          <h2 class="text-lg font-bold text-charcoal leading-tight">🎤 Phỏng Vấn Sâu</h2>
+          <p class="text-xs text-stone-500">Chia sẻ thêm cảm nhận của bạn (Tùy chọn, nhưng rất hữu ích).</p>
+        </div>
+      </div>
+
+      <!-- Part 2 Questions Container (Rendered dynamically via JS) -->
+      <div id="part2Container" class="space-y-4"></div>
+
+      <!-- Submit Button -->
+      <div class="pt-4 pb-8">
+        <button id="submitBtn" onclick="submitSurvey()" class="w-full py-4 px-6 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-sage-600/20 transition flex items-center justify-center gap-2">
+          <span>Gửi phiếu khảo sát</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+          </svg>
+        </button>
+        <p class="text-center text-xs text-stone-400 mt-3">Dữ liệu được lưu trữ cục bộ an toàn trên trình duyệt của bạn.</p>
+      </div>
+    </section>
+
+    <!-- ==================== THANK YOU SCREEN ==================== -->
+    <section id="thankYouView" class="hidden py-8 sm:py-12">
+      <div class="bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-stone-200/70 text-center max-w-lg mx-auto">
+        <div class="w-20 h-20 rounded-full bg-sage-50 text-sage-600 flex items-center justify-center mx-auto mb-5">
+          <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-charcoal mb-2">Cảm ơn bạn rất nhiều!</h2>
+        <p class="text-sm sm:text-base text-stone-500 leading-relaxed mb-8">
+          Ý kiến của bạn đã được ghi nhận thành công. Trân trọng từng đóng góp của bạn để hoàn thiện dự án tốt hơn mỗi ngày.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button onclick="resetSurvey()" class="flex-1 py-3 px-5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-semibold text-sm transition shadow-sm">
+            Làm lại phiếu mới
+          </button>
+          <button onclick="switchTab('stats')" class="flex-1 py-3 px-5 rounded-xl border border-stone-200 hover:bg-stone-50 text-charcoal font-semibold text-sm transition">
+            Xem thống kê kết quả
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: STATS & RESULTS ==================== -->
+    <section id="statsView" class="hidden space-y-6 pb-10">
+      
+      <!-- Stats Summary Header -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-stone-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold text-sage-700 uppercase tracking-wider">Tổng hợp dữ liệu</span>
+          <h2 class="text-2xl font-bold text-charcoal mt-0.5">Kết quả & Thống kê</h2>
+          <p class="text-sm text-stone-500 mt-1">Tổng số phiếu đã thu thập: <strong id="totalResponsesCount" class="text-charcoal text-base">0</strong> phiếu</p>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Xuất file CSV
+          </button>
+          <button onclick="copySummary()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-charcoal text-xs sm:text-sm font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+            </svg>
+            Sao chép tóm tắt
+          </button>
+          <button onclick="openConfirmModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+            Xóa dữ liệu
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="statsEmptyState" class="hidden bg-white rounded-3xl p-10 text-center border border-stone-200/70">
+        <div class="w-16 h-16 rounded-2xl bg-stone-100 text-stone-400 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-charcoal mb-1">Chưa có phiếu khảo sát nào</h3>
+        <p class="text-sm text-stone-500 mb-5">Hãy quay lại tab "Làm khảo sát" và gửi phiếu đầu tiên để xem biểu đồ thống kê.</p>
+        <button onclick="switchTab('survey')" class="px-5 py-2.5 rounded-xl bg-sage-600 text-white text-sm font-semibold hover:bg-sage-700 transition">
+          Bắt đầu làm khảo sát
+        </button>
+      </div>
+
+      <!-- Charts & Answers Content -->
+      <div id="statsContent" class="space-y-6">
+        <!-- Part 1 Charts -->
+        <div>
+          <h3 class="text-base font-bold text-charcoal mb-3 flex items-center gap-2">
+            <span>📋</span> Thống kê Phần 1 (Trắc nghiệm)
+          </h3>
+          <div id="chartsContainer" class="grid grid-cols-1 gap-4"></div>
+        </div>
+
+        <!-- Part 2 Text Answers -->
+        <div class="pt-4">
+          <h3 class="text-base font-bold text-charcoal mb-3 flex items-center gap-2">
+            <span>🎤</span> Chi tiết Phần 2 (Phỏng vấn sâu)
+          </h3>
+          <div id="deepAnswersContainer" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="py-6 text-center text-xs text-stone-400 border-t border-stone-200/60 bg-ivory">
+    © 2026 Phiếu Khảo Sát • Thiết kế tối ưu cho trải nghiệm di động
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'phieu_khao_sat_quan_ao_online_v1';
+
+    // Data Definition: Part 1 (Multiple Choice & Single Choice)
+    const PART1_QUESTIONS = [
+      {
+        id: 'q1',
+        number: 1,
+        text: 'Bạn có thường mua quần áo online không?',
+        type: 'single',
+        options: ['Rất thường xuyên', 'Thỉnh thoảng', 'Hiếm khi', 'Chưa bao giờ']
+      },
+      {
+        id: 'q2',
+        number: 2,
+        text: 'Bạn thường mua trên nền tảng nào?',
+        type: 'multi',
+        hasOther: true,
+        options: ['Shopee', 'TikTok Shop', 'Facebook', 'Instagram', 'Khác']
+      },
+      {
+        id: 'q3',
+        number: 3,
+        text: 'Bạn hay mua loại quần áo nào?',
+        type: 'multi',
+        options: ['Áo thun', 'Áo sơ mi', 'Quần jeans', 'Váy/đầm', 'Áo khoác', 'Đồ bộ']
+      },
+      {
+        id: 'q4',
+        number: 4,
+        text: 'Điều gì khiến bạn ngại nhất khi mua quần áo online?',
+        type: 'multi',
+        options: ['Không biết mặc có vừa không', 'Màu sắc khác ảnh', 'Chất vải không như mong đợi', 'Giao chậm', 'Không được đổi trả']
+      },
+      {
+        id: 'q5',
+        number: 5,
+        text: 'Mức giá bạn sẵn sàng cho 1 sản phẩm?',
+        type: 'single',
+        options: ['Dưới 100k', '100k – 200k', '200k – 350k', 'Trên 350k']
+      },
+      {
+        id: 'q6',
+        number: 6,
+        text: 'Phong cách bạn thích?',
+        type: 'multi',
+        options: ['Dễ thương', 'Trẻ trung, cá tính', 'Thanh lịch', 'Thể thao', 'Tối giản']
+      },
+      {
+        id: 'q7',
+        number: 7,
+        text: 'Bạn có quan tâm đến việc shop cho xem ảnh thật, video người mẫu không?',
+        type: 'single',
+        options: ['Rất quan tâm', 'Bình thường', 'Không cần']
+      },
+      {
+        id: 'q8',
+        number: 8,
+        text: 'Khi mua không vừa, bạn có chấp nhận chính sách đổi trả không?',
+        type: 'single',
+        options: ['Có, rất quan trọng', 'Bình thường', 'Không, mình mua vừa luôn']
+      },
+      {
+        id: 'q9',
+        number: 9,
+        text: 'Điều gì làm bạn quay lại mua lần 2?',
+        type: 'multi',
+        options: ['Chất lượng tốt', 'Giá hợp lý', 'Tư vấn nhiệt tình', 'Giao nhanh', 'Mẫu đẹp, hợp trend']
+      }
+    ];
+
+    // Data Definition: Part 2 (Open-ended questions)
+    const PART2_QUESTIONS = [
+      { id: 'd1', number: 1, text: 'Lần gần nhất bạn mua quần áo online là gì? Tại sao chọn mua ở đó?' },
+      { id: 'd2', number: 2, text: 'Bạn từng gặp trường hợp nhận hàng khác ảnh, vải kém hay sai size chưa?' },
+      { id: 'd3', number: 3, text: 'Khi chọn mua, bạn ưu tiên điều gì nhất: mẫu mã, giá, chất vải hay size?' },
+      { id: 'd4', number: 4, text: 'Bạn thường mua theo trend hay mua đồ cơ bản dễ phối?' },
+      { id: 'd5', number: 5, text: 'Nếu shop có bảng size chi tiết + ảnh thật + đổi trả trong 7 ngày, bạn có yên tâm hơn không?' },
+      { id: 'd6', number: 6, text: 'Bạn thích xem sản phẩm qua ảnh hay video ngắn trên TikTok hơn?' },
+      { id: 'd7', number: 7, text: 'Bạn nghĩ shop quần áo online hiện nay còn thiếu gì?' }
+    ];
+
+    // Current draft answers state
+    let currentAnswers = {
+      q1: '', q2: [], q2_other: '', q3: [], q4: [], q5: '', q6: [], q7: '', q8: '', q9: []
+    };
+
+    // Initialize app on load
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPart1();
+      renderPart2();
+      updateBadgeCount();
+      updateProgress();
+    });
+
+    // Helper: Get saved responses from localStorage
+    function getSavedResponses() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // Helper: Save responses to localStorage
+    function saveResponses(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      updateBadgeCount();
+    }
+
+    function updateBadgeCount() {
+      const count = getSavedResponses().length;
+      document.getElementById('navBadgeCount').textContent = count;
+    }
+
+    // Render Part 1 Questions
+    function renderPart1() {
+      const container = document.getElementById('part1Container');
+      container.innerHTML = PART1_QUESTIONS.map(q => {
+        const typeLabel = q.type === 'single' ? 'Chọn 1' : 'Chọn nhiều';
+        const optionsHtml = q.options.map(opt => {
+          const isOther = q.hasOther && opt === 'Khác';
+          return `
+            <button type="button"
+              onclick="toggleOption('${q.id}', '${opt}', '${q.type}')"
+              data-qid="${q.id}"
+              data-val="${opt}"
+              class="option-card w-full sm:w-auto flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-stone-200 bg-stone-50/70 text-charcoal text-sm font-medium text-left hover:border-sage-500/60 hover:bg-sage-50/50">
+              <span class="check-indicator w-4 h-4 ${q.type === 'single' ? 'rounded-full' : 'rounded-md'} border border-stone-300 flex items-center justify-center shrink-0 text-[10px] font-bold bg-white transition-colors">
+                ✓
+              </span>
+              <span>${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        const otherInputHtml = q.hasOther ? `
+          <div id="${q.id}_other_wrapper" class="hidden mt-3">
+            <input type="text" id="${q.id}_other_input" placeholder="Nhập nền tảng khác mà bạn thường mua..."
+              oninput="currentAnswers.q2_other = this.value"
+              class="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition">
+          </div>
+        ` : '';
+
+        return `
+          <div id="card_${q.id}" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/70 transition-all">
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <h3 class="font-semibold text-charcoal text-sm sm:text-base leading-snug">
+                <span class="text-sage-700 mr-1">${q.number}.</span>${q.text}
+                <span class="text-rose-500 ml-0.5">*</span>
+              </h3>
+              <span class="shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-stone-100 text-stone-500">
+                ${typeLabel}
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              ${optionsHtml}
+            </div>
+            ${otherInputHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render Part 2 Questions
+    function renderPart2() {
+      const container = document.getElementById('part2Container');
+      container.innerHTML = PART2_QUESTIONS.map(q => `
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/70">
+          <label for="${q.id}" class="block font-semibold text-charcoal text-sm sm:text-base leading-snug mb-3">
+            <span class="text-terracotta mr-1">${q.number}.</span>${q.text}
+          </label>
+          <textarea id="${q.id}" rows="2" placeholder="Nhập câu trả lời của bạn..."
+            class="w-full px-4 py-3 rounded-2xl bg-stone-50 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition resize-none"></textarea>
+        </div>
+      `).join('');
+    }
+
+    // Handle option selection
+    function toggleOption(qId, value, type) {
+      const card = document.getElementById(`card_${qId}`);
+      if (card) card.classList.remove('shake-error');
+
+      if (type === 'single') {
+        currentAnswers[qId] = value;
+        document.querySelectorAll(`[data-qid="${qId}"]`).forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.val === value);
+        });
+      } else {
+        const arr = currentAnswers[qId];
+        const idx = arr.indexOf(value);
+        if (idx > -1) {
+          arr.splice(idx, 1);
+        } else {
+          arr.push(value);
+        }
+        document.querySelectorAll(`[data-qid="${qId}"]`).forEach(btn => {
+          btn.classList.toggle('selected', arr.includes(btn.dataset.val));
+        });
+
+        // Show/hide "Khác" input for q2
+        if (qId === 'q2') {
+          const wrapper = document.getElementById('q2_other_wrapper');
+          const show = arr.includes('Khác');
+          wrapper.classList.toggle('hidden', !show);
+          if (show) {
+            document.getElementById('q2_other_input').focus();
+          } else {
+            currentAnswers.q2_other = '';
+            document.getElementById('q2_other_input').value = '';
+          }
+        }
+      }
+      updateProgress();
+    }
+
+    // Update progress bar based on answered Part 1 questions
+    function updateProgress() {
+      let answered = 0;
+      PART1_QUESTIONS.forEach(q => {
+        const ans = currentAnswers[q.id];
+        if (q.type === 'single' && ans && ans.length > 0) answered++;
+        if (q.type === 'multi' && Array.isArray(ans) && ans.length > 0) answered++;
+      });
+      const pct = Math.round((answered / PART1_QUESTIONS.length) * 100);
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+      document.getElementById('progressText').textContent = `${answered}/${PART1_QUESTIONS.length} câu bắt buộc`;
+    }
+
+    // Validate and Submit Survey
+    function submitSurvey() {
+      // Check required Part 1 questions
+      let firstMissingId = null;
+      PART1_QUESTIONS.forEach(q => {
+        const ans = currentAnswers[q.id];
+        const isMissing = (q.type === 'single' && !ans) || (q.type === 'multi' && ans.length === 0);
+        if (isMissing && !firstMissingId) {
+          firstMissingId = q.id;
+        }
+      });
+
+      if (firstMissingId) {
+        const el = document.getElementById(`card_${firstMissingId}`);
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('shake-error');
+        setTimeout(() => el.classList.remove('shake-error'), 1500);
+        showToast('Vui lòng trả lời câu hỏi còn thiếu ở Phần 1');
+        return;
+      }
+
+      // Collect optional profile
+      const profile = {
+        name: document.getElementById('userName').value.trim() || 'Ẩn danh',
+        age: document.getElementById('userAge').value.trim() || 'Không rõ'
+      };
+
+      // Collect Part 2 deep answers
+      const deep = {};
+      PART2_QUESTIONS.forEach(q => {
+        deep[q.id] = document.getElementById(q.id).value.trim();
+      });
+
+      // Build response record
+      const record = {
+        id: 'PKS-' + Date.now(),
+        timestamp: new Date().toLocaleString('vi-VN'),
+        profile,
+        part1: JSON.parse(JSON.stringify(currentAnswers)),
+        part2: deep
+      };
+
+      const responses = getSavedResponses();
+      responses.push(record);
+      saveResponses(responses);
+
+      // Show Thank You screen
+      document.getElementById('surveyView').classList.add('hidden');
+      document.getElementById('thankYouView').classList.remove('hidden');
+      document.getElementById('progressContainer').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Đã gửi phiếu khảo sát thành công!');
+    }
+
+    // Reset survey for new response
+    function resetSurvey() {
+      currentAnswers = { q1: '', q2: [], q2_other: '', q3: [], q4: [], q5: '', q6: [], q7: '', q8: '', q9: [] };
+      document.getElementById('userName').value = '';
+      document.getElementById('userAge').value = '';
+      PART2_QUESTIONS.forEach(q => {
+        const el = document.getElementById(q.id);
+        if (el) el.value = '';
+      });
+      renderPart1();
+      updateProgress();
+
+      document.getElementById('thankYouView').classList.add('hidden');
+      document.getElementById('surveyView').classList.remove('hidden');
+      document.getElementById('progressContainer').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Switch between Tabs
+    function switchTab(tab) {
+      const surveyView = document.getElementById('surveyView');
+      const thankYouView = document.getElementById('thankYouView');
+      const statsView = document.getElementById('statsView');
+      const progressContainer = document.getElementById('progressContainer');
+      const btnSurvey = document.getElementById('tabSurveyBtn');
+      const btnStats = document.getElementById('tabStatsBtn');
+
+      if (tab === 'survey') {
+        statsView.classList.add('hidden');
+        thankYouView.classList.add('hidden');
+        surveyView.classList.remove('hidden');
+        progressContainer.classList.remove('hidden');
+
+        btnSurvey.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-charcoal shadow-sm';
+        btnStats.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-charcoal flex items-center gap-1.5';
+      } else {
+        surveyView.classList.add('hidden');
+        thankYouView.classList.add('hidden');
+        statsView.classList.remove('hidden');
+        progressContainer.classList.add('hidden');
+
+        btnStats.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-charcoal shadow-sm flex items-center gap-1.5';
+        btnSurvey.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-charcoal';
+        
+        renderStats();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Render Statistics Dashboard
+    function renderStats() {
+      const responses = getSavedResponses();
+      const total = responses.length;
+      document.getElementById('totalResponsesCount').textContent = total;
+
+      const emptyState = document.getElementById('statsEmptyState');
+      const statsContent = document.getElementById('statsContent');
+
+      if (total === 0) {
+        emptyState.classList.remove('hidden');
+        statsContent.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      statsContent.classList.remove('hidden');
+
+      // Render Part 1 Bar Charts
+      const chartsContainer = document.getElementById('chartsContainer');
+      chartsContainer.innerHTML = PART1_QUESTIONS.map(q => {
+        const counts = {};
+        q.options.forEach(opt => counts[opt] = 0);
+
+        const otherTexts = [];
+        responses.forEach(r => {
+          const val = r.part1[q.id];
+          if (q.type === 'single') {
+            if (val && counts[val] !== undefined) counts[val]++;
+          } else if (Array.isArray(val)) {
+            val.forEach(v => {
+              if (counts[v] !== undefined) counts[v]++;
+            });
+            if (q.id === 'q2' && r.part1.q2_other) {
+              otherTexts.push(r.part1.q2_other);
+            }
+          }
+        });
+
+        const barsHtml = q.options.map(opt => {
+          const count = counts[opt];
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="text-charcoal font-medium">${opt}</span>
+                <span class="text-stone-500 font-semibold">${count} <span class="font-normal text-stone-400">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
+                <div class="h-full bg-sage-600 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const otherNote = otherTexts.length > 0 ? `
+          <div class="mt-3 pt-3 border-t border-stone-100 text-xs text-stone-500">
+            <span class="font-semibold text-charcoal">Nền tảng khác:</span> ${otherTexts.join(', ')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/70">
+            <h4 class="font-semibold text-charcoal text-sm sm:text-base mb-4">
+              <span class="text-sage-700 mr-1">${q.number}.</span>${q.text}
+            </h4>
+            <div class="space-y-3">
+              ${barsHtml}
+            </div>
+            ${otherNote}
+          </div>
+        `;
+      }).join('');
+
+      // Render Part 2 Deep Interview Answers
+      const deepContainer = document.getElementById('deepAnswersContainer');
+      deepContainer.innerHTML = PART2_QUESTIONS.map(q => {
+        const items = responses
+          .map(r => ({ name: r.profile.name, age: r.profile.age, text: r.part2[q.id], time: r.timestamp }))
+          .filter(item => item.text && item.text.length > 0);
+
+        const listHtml = items.length > 0
+          ? items.map(item => `
+              <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-100">
+                <p class="text-sm text-charcoal leading-relaxed mb-1.5">"${item.text}"</p>
+                <div class="flex items-center gap-2 text-[11px] text-stone-400">
+                  <span class="font-semibold text-stone-600">${item.name}</span>
+                  <span>•</span>
+                  <span>${item.age}</span>
+                  <span>•</span>
+                  <span>${item.time}</span>
+                </div>
+              </div>
+            `).join('')
+          : `<p class="text-xs text-stone-400 italic">Chưa có câu trả lời cho câu hỏi này.</p>`;
+
+        return `
+          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/70">
+            <h4 class="font-semibold text-charcoal text-sm sm:text-base mb-3">
+              <span class="text-terracotta mr-1">${q.number}.</span>${q.text}
+            </h4>
+            <div class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+              ${listHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Export CSV with UTF-8 BOM for proper Vietnamese rendering in Excel
+    function exportCSV() {
+      const responses = getSavedResponses();
+      if (responses.length === 0) {
+        showToast('Chưa có dữ liệu để xuất CSV');
+        return;
+      }
+
+      const headers = [
+        'Mã phiếu', 'Thời gian', 'Tên/Biệt danh', 'Tuổi/Nghề nghiệp',
+        ...PART1_QUESTIONS.map(q => `P1.${q.number} ${q.text}`),
+        'Nền tảng khác (P1.2)',
+        ...PART2_QUESTIONS.map(q => `P2.${q.number} ${q.text}`)
+      ];
+
+      const escapeCSV = (val) => {
+        const str = String(val ?? '').replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const rows = responses.map(r => [
+        r.id,
+        r.timestamp,
+        r.profile.name,
+        r.profile.age,
+        ...PART1_QUESTIONS.map(q => {
+          const val = r.part1[q.id];
+          return Array.isArray(val) ? val.join('; ') : val;
+        }),
+        r.part1.q2_other || '',
+        ...PART2_QUESTIONS.map(q => r.part2[q.id] || '')
+      ].map(escapeCSV).join(','));
+
+      const csvContent = '\uFEFF' + [headers.map(escapeCSV).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'phieu_khao_sat.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Đã tải xuống file phieu_khao_sat.csv!');
+    }
+
+    // Copy summary text using execCommand for iframe compatibility
+    function copySummary() {
+      const responses = getSavedResponses();
+      if (responses.length === 0) {
+        showToast('Chưa có dữ liệu để sao chép');
+        return;
+      }
+
+      let text = `📊 TÓM TẮT PHIẾU KHẢO SÁT MUA QUẦN ÁO ONLINE\nTổng số phiếu: ${responses.length}\n\n`;
+      PART1_QUESTIONS.forEach(q => {
+        text += `${q.number}. ${q.text}\n`;
+        const counts = {};
+        q.options.forEach(opt => counts[opt] = 0);
+        responses.forEach(r => {
+          const val = r.part1[q.id];
+          if (q.type === 'single' && val) counts[val]++;
+          if (q.type === 'multi' && Array.isArray(val)) val.forEach(v => counts[v]++);
+        });
+        q.options.forEach(opt => {
+          const pct = Math.round((counts[opt] / responses.length) * 100);
+          text += `   - ${opt}: ${counts[opt]} (${pct}%)\n`;
+        });
+        text += '\n';
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Đã sao chép tóm tắt vào bộ nhớ tạm!');
+    }
+
+    // Modal controls
+    function openConfirmModal() {
+      if (getSavedResponses().length === 0) {
+        showToast('Không có dữ liệu để xóa');
+        return;
+      }
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmClearData() {
+      saveResponses([]);
+      closeConfirmModal();
+      renderStats();
+      showToast('Đã xóa toàn bộ dữ liệu khảo sát');
+    }
+
+    // Toast notification helper
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.remove('opacity-0'), 10);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
